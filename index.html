@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#121410">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23262a1f'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%23c9a24d' stroke-width='1.5'/%3E%3Cpath d='M10 8h13v4h-8v3h7v4h-7v5h-5z' fill='%23c9a24d'/%3E%3C/svg%3E">
   <link rel="preload" href="assets/fonts/saira-stencil-one-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/style.css?v=5">
+  <link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
   <header class="hero">
@@ -39,7 +39,7 @@
         </label>
         <label><span class="sr-only">Role</span><select id="role"><option value="">All roles</option></select></label>
         <label><span class="sr-only">Doctrine</span><select id="doctrine"><option value="">Any doctrine</option></select></label>
-        <label><span class="sr-only">Sort</span><select id="sort"><option value="new">Newest first</option><option value="name">Name A–Z</option></select></label>
+        <label><span class="sr-only">Sort</span><select id="sort"><option value="new">Newest first</option><option value="top">Top rated</option><option value="name">Name A–Z</option></select></label>
       </div>
       <p class="result-line" id="resultLine" aria-live="polite"></p>
       <div id="grid" class="grid"></div>
@@ -104,6 +104,7 @@
         <h2 id="dTitle" tabindex="-1" autofocus></h2>
         <div class="byline" id="dByline"></div>
       </div>
+      <div id="dVote" class="d-vote"></div>
       <button class="icon-btn" type="button" data-close aria-label="Close">✕</button>
     </div>
     <div class="d-body" id="dBody"></div>
@@ -130,10 +131,10 @@
     <div class="d-foot"><a class="btn primary" id="pView" href="#">View template</a></div>
   </dialog>
 
-  <script src="assets/config.js?v=5"></script>
-  <script src="assets/engine.js?v=5"></script>
-  <script src="assets/icons.js?v=5"></script>
-  <script src="assets/designers.js?v=5"></script>
-  <script src="assets/app.js?v=5"></script>
+  <script src="assets/config.js?v=6"></script>
+  <script src="assets/engine.js?v=6"></script>
+  <script src="assets/icons.js?v=6"></script>
+  <script src="assets/designers.js?v=6"></script>
+  <script src="assets/app.js?v=6"></script>
 </body>
 </html>

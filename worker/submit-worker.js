@@ -12,7 +12,12 @@
  *   ALLOWED_ORIGIN    text     https://azediz.github.io   (comma separated if more than one)
  *   TURNSTILE_SECRET  secret   optional, only if you turn on the Cloudflare Turnstile bot check
  *
- * Routes: POST /submit, POST /update, POST /delete (multipart form data).
+ * Votes (optional): add a D1 database binding named DB (Settings > Bindings > D1 database).
+ * The tables are created on first use. Each internet connection gets one vote per template;
+ * connections are only stored as a keyed hash, never as an IP address.
+ *
+ * Routes: POST /submit, POST /update, POST /delete (multipart form data),
+ *         GET /votes, POST /vote (form data: id, category, value 1, -1 or 0).
  */
 
 const CATEGORIES = ['army', 'ship', 'plane'];
@@ -23,6 +28,7 @@ const MAX_DESIGN_CHARS = 60000;
 const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
 const RATE = { windowMs: 10 * 60 * 1000, max: 12 };
 const ID_RE = /^[a-z0-9]{6,16}$/;
+const VOTE_RATE = { windowMs: 10 * 60 * 1000, max: 60 };
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -37,7 +43,7 @@ export default {
     const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
     const cors = {
       'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       Vary: 'Origin',
     };
@@ -47,8 +53,9 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (request.method === 'GET' && path === '/') {
       const missing = ['GITHUB_TOKEN', 'REPO', 'ALLOWED_ORIGIN'].filter((k) => !env[k]);
-      return json({ ok: !missing.length, service: 'FUWG templates submit helper', missing }, 200, cors);
+      return json({ ok: !missing.length, service: 'FUWG templates submit helper', missing, votes: !!env.DB }, 200, cors);
     }
+    if (path === '/votes' || path === '/vote') return votesRoute(request, env, path, cors, allowed, origin);
     if (request.method !== 'POST' || !['/submit', '/update', '/delete'].includes(path)) {
       return json({ ok: false, error: 'Not found' }, 404, cors);
     }
@@ -57,7 +64,7 @@ export default {
       if (!env.GITHUB_TOKEN || !env.REPO) throw new HttpError(503, 'The submit helper is not set up yet');
       if (allowed.length && !allowed.includes(origin)) throw new HttpError(403, 'This only takes submissions from the templates site');
       if (Number(request.headers.get('Content-Length') || 0) > MAX_REQUEST_BYTES) throw new HttpError(413, 'That is too big. Try smaller screenshots.');
-      rateLimit(request.headers.get('CF-Connecting-IP') || 'unknown');
+      rateLimit(request.headers.get('CF-Connecting-IP') || 'unknown', RATE, 'Too many saves in a short time. Wait a few minutes.');
       const form = await request.formData();
       if (env.TURNSTILE_SECRET) await checkTurnstile(env, form.get('turnstile'), request.headers.get('CF-Connecting-IP'));
       const result = path === '/submit' ? await submit(env, form) : path === '/update' ? await update(env, form) : await remove(env, form);
@@ -122,7 +129,93 @@ async function remove(env, form) {
     { path: entryPath(category, id), delete: true },
     ...images.map((path) => ({ path, delete: true })),
   ]);
+  if (env.DB) {
+    try {
+      await votesReady(env);
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM votes WHERE template = ?').bind(id),
+        env.DB.prepare('DELETE FROM tallies WHERE template = ?').bind(id),
+      ]);
+    } catch (err) {
+      console.error('Could not clear votes', err);
+    }
+  }
   return { ok: true, id };
+}
+
+// ------------------------------------------------------------------ votes (Cloudflare D1)
+async function votesRoute(request, env, path, cors, allowed, origin) {
+  const headers = { ...cors, 'Cache-Control': 'no-store' };
+  try {
+    if (!env.DB) return json({ ok: true, enabled: false }, 200, headers);
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const voter = await voterId(env, ip);
+    await votesReady(env);
+    if (request.method === 'GET' && path === '/votes') return json(await listVotes(env, voter), 200, headers);
+    if (request.method !== 'POST' || path !== '/vote') throw new HttpError(404, 'Not found');
+    if (allowed.length && !allowed.includes(origin)) throw new HttpError(403, 'Votes only come from the templates site');
+    if (Number(request.headers.get('Content-Length') || 0) > 4096) throw new HttpError(413, 'Too big');
+    rateLimit('vote:' + ip, VOTE_RATE, 'Too many votes in a short time. Wait a few minutes.');
+    const form = await request.formData();
+    return json(await castVote(env, voter, form), 200, headers);
+  } catch (err) {
+    if (err instanceof HttpError) return json({ ok: false, error: err.message }, err.status, headers);
+    console.error(err && err.stack ? err.stack : String(err));
+    return json({ ok: false, error: 'Voting failed on our side. Try again in a minute.' }, 502, headers);
+  }
+}
+
+let votesSchemaDone = false;
+async function votesReady(env) {
+  if (votesSchemaDone) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS votes (template TEXT NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (template, voter))'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS votes_by_voter ON votes (voter)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS tallies (template TEXT PRIMARY KEY, up INTEGER NOT NULL DEFAULT 0, down INTEGER NOT NULL DEFAULT 0)'),
+  ]);
+  votesSchemaDone = true;
+}
+
+// A keyed hash of the connection, so the same person can't vote twice and no IP address is kept.
+async function voterId(env, ip) {
+  const secret = env.ADMIN_KEY || env.GITHUB_TOKEN || 'fuwg';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('vote|' + ip)));
+  return [...sig.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function listVotes(env, voter) {
+  const [tallies, mine] = await env.DB.batch([
+    env.DB.prepare('SELECT template, up, down FROM tallies WHERE up > 0 OR down > 0'),
+    env.DB.prepare('SELECT template, value FROM votes WHERE voter = ?').bind(voter),
+  ]);
+  const out = { ok: true, enabled: true, tallies: {}, mine: {} };
+  for (const r of tallies.results || []) out.tallies[r.template] = [r.up, r.down];
+  for (const r of mine.results || []) out.mine[r.template] = r.value;
+  return out;
+}
+
+async function castVote(env, voter, form) {
+  const id = String(form.get('id') || '');
+  const category = String(form.get('category') || '');
+  const value = Number(form.get('value'));
+  if (!ID_RE.test(id) || !CATEGORIES.includes(category)) throw new HttpError(400, 'Unknown template');
+  if (![1, -1, 0].includes(value)) throw new HttpError(400, 'A vote is up, down or nothing');
+  // Only templates that exist can be voted on. Ones with votes already are known to exist.
+  const known = await env.DB.prepare('SELECT 1 AS k FROM tallies WHERE template = ?').bind(id).first();
+  if (!known && !(await readEntry(env, category, id))) throw new HttpError(404, 'That template no longer exists');
+  const write = value
+    ? env.DB.prepare('INSERT INTO votes (template, voter, value, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (template, voter) DO UPDATE SET value = excluded.value, at = excluded.at')
+      .bind(id, voter, value, Date.now())
+    : env.DB.prepare('DELETE FROM votes WHERE template = ?1 AND voter = ?2').bind(id, voter);
+  const recount = env.DB.prepare(
+    'INSERT INTO tallies (template, up, down) SELECT ?1, COALESCE(SUM(value = 1), 0), COALESCE(SUM(value = -1), 0) FROM votes WHERE template = ?1 ' +
+    'ON CONFLICT (template) DO UPDATE SET up = excluded.up, down = excluded.down',
+  ).bind(id);
+  const read = env.DB.prepare('SELECT up, down FROM tallies WHERE template = ?').bind(id);
+  const results = await env.DB.batch([write, recount, read]);
+  const row = (results[2].results || [])[0] || { up: 0, down: 0 };
+  return { ok: true, id, up: row.up, down: row.down, mine: value };
 }
 
 // ------------------------------------------------------------------ checking what people send
@@ -257,10 +350,10 @@ async function checkTurnstile(env, token, ip) {
 
 // Best effort: each Cloudflare location keeps its own count, so this only slows down floods.
 const hits = new Map();
-function rateLimit(ip) {
+function rateLimit(ip, rate, message) {
   const now = Date.now();
-  const list = (hits.get(ip) || []).filter((t) => now - t < RATE.windowMs);
-  if (list.length >= RATE.max) throw new HttpError(429, 'Too many saves in a short time. Wait a few minutes.');
+  const list = (hits.get(ip) || []).filter((t) => now - t < rate.windowMs);
+  if (list.length >= rate.max) throw new HttpError(429, message);
   list.push(now);
   hits.set(ip, list);
   if (hits.size > 5000) hits.clear();

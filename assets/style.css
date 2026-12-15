@@ -556,3 +556,24 @@ dialog { border-radius: 8px; border-color: #4a503c; background: #191b15; }
 .mini-reg { margin-top: 3px; }
 .kstats dd { white-space: nowrap; }
 .spec-art .mk-l, .spec-art .mk-e { display: none; }
+
+/* votes */
+.card { position: relative; }
+.card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card:focus-within { border-color: #565c47; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.vote { position: relative; z-index: 2; display: inline-flex; align-items: center; flex-shrink: 0; border: 1px solid var(--border-strong); border-radius: 4px; background: #191b14; }
+.vb { background: none; border: 0; color: #8d8873; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; border-radius: 3px; padding: 0; }
+.vb svg { width: 13px; height: 13px; fill: currentColor; }
+.vb.down svg { transform: rotate(180deg); }
+.vb:hover { background: var(--pill); color: var(--text); }
+.vb.up[aria-pressed="true"] { color: #a9cc6e; }
+.vb.down[aria-pressed="true"] { color: #e07a5f; }
+.vs { min-width: 24px; text-align: center; font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+.vote.big .vb { width: 34px; height: 34px; }
+.vote.big .vb svg { width: 16px; height: 16px; }
+.vote.big .vs { min-width: 34px; font-size: 16px; }
+.d-head > div:first-child { flex: 1; min-width: 0; }
+.d-vote { align-self: center; }
+.d-vote:empty { display: none; }

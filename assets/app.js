@@ -27,6 +27,8 @@
   };
 
   let all = [];
+  let votes = { enabled: false, tallies: {}, mine: {} };
+  const voting = new Set();
   let current = 'army';
   let loadError = false;
   let gameError = false;
@@ -190,6 +192,9 @@
       return words.every((w) => hay.includes(w));
     });
     if (els.sort.value === 'name') items = items.slice().sort((a, b) => a.name.localeCompare(b.name));
+    else if (els.sort.value === 'top') {
+      items = items.slice().sort((a, b) => score(b.id) - score(a.id) || tally(b.id)[0] - tally(a.id)[0] || String(b.created).localeCompare(String(a.created)));
+    }
     else items = items.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)));
     return items;
   }
@@ -214,17 +219,84 @@
     const sub = [roleOf(t), t.nation].filter(Boolean).map(esc).join(' · ');
     const d = doctrineOf(t);
     const stats = keyStats(t).slice(0, 4);
-    return `<a class="card cat-${esc(t.category)}" href="#t/${encodeURIComponent(t.id)}">
+    return `<article class="card cat-${esc(t.category)}">
+      <a class="card-link" href="#t/${encodeURIComponent(t.id)}" aria-label="${esc(t.name)}"></a>
       <div class="thumb">${thumbHtml(t)}</div>
       <div class="card-body">
-        <h3>${esc(t.name)}${t._pending ? ' <span class="tag">publishing…</span>' : ''}</h3>
+        <div class="card-head"><h3>${esc(t.name)}${t._pending ? ' <span class="tag">publishing…</span>' : ''}</h3>${voteHtml(t)}</div>
         ${sub ? `<div class="sub">${sub}</div>` : ''}
         ${stats.length ? `<dl class="kstats">${stats.map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.text)}</dd></div>`).join('')}</dl>` : ''}
         ${d ? `<div class="pills"><span class="pill ${d.folder}" title="${FOLDER_LABEL[d.folder]} doctrine">${esc(d.grand)}</span></div>` : ''}
         <div class="byline">by ${esc(t.author)} · ${esc(ago(t.created))}</div>
       </div>
-    </a>`;
+    </article>`;
   }
+
+  // ------------------------------------------------------------------ votes
+  const tally = (id) => votes.tallies[id] || [0, 0];
+  const score = (id) => tally(id)[0] - tally(id)[1];
+  const ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5 13.5 10h-11z"/></svg>';
+
+  function voteHtml(t, big) {
+    if (!votes.enabled) return '';
+    const [up, down] = tally(t.id);
+    const mine = votes.mine[t.id] || 0;
+    return `<div class="vote${big ? ' big' : ''}" data-vote-id="${esc(t.id)}" data-cat="${esc(t.category)}">
+      <button type="button" class="vb up" data-v="1" aria-pressed="${mine === 1}" aria-label="Upvote" title="Upvote">${ARROW}</button>
+      <span class="vs" title="${up} up · ${down} down">${up - down}</span>
+      <button type="button" class="vb down" data-v="-1" aria-pressed="${mine === -1}" aria-label="Downvote" title="Downvote">${ARROW}</button>
+    </div>`;
+  }
+
+  function drawVotes(id) {
+    const [up, down] = tally(id);
+    const mine = votes.mine[id] || 0;
+    for (const el of $$(`.vote[data-vote-id="${CSS.escape(id)}"]`)) {
+      const s = $('.vs', el);
+      s.textContent = String(up - down);
+      s.title = `${up} up · ${down} down`;
+      $('.vb.up', el).setAttribute('aria-pressed', String(mine === 1));
+      $('.vb.down', el).setAttribute('aria-pressed', String(mine === -1));
+    }
+  }
+
+  async function castVote(id, category, v) {
+    if (!votes.enabled || !API || voting.has(id)) return;
+    const before = { t: tally(id).slice(), mine: votes.mine[id] || 0 };
+    const next = before.mine === v ? 0 : v;
+    const t = before.t.slice();
+    if (before.mine === 1) t[0]--; else if (before.mine === -1) t[1]--;
+    if (next === 1) t[0]++; else if (next === -1) t[1]++;
+    votes.tallies[id] = t;
+    votes.mine[id] = next;
+    drawVotes(id);
+    voting.add(id);
+    try {
+      const fd = new FormData();
+      fd.append('id', id);
+      fd.append('category', category);
+      fd.append('value', String(next));
+      const res = await post('vote', fd);
+      votes.tallies[id] = [res.up, res.down];
+      votes.mine[id] = res.mine;
+    } catch (err) {
+      votes.tallies[id] = before.t;
+      votes.mine[id] = before.mine;
+      toast(`Vote not saved: ${err.message}`, 3500);
+    } finally {
+      voting.delete(id);
+      drawVotes(id);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.vote [data-v]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const box = b.closest('.vote');
+    castVote(box.dataset.voteId, box.dataset.cat, Number(b.dataset.v));
+  });
 
   function renderBrowse() {
     for (const a of $$('.tabs a')) a.setAttribute('aria-selected', String(a.dataset.cat === current));
@@ -262,6 +334,7 @@
     $('#dEyebrow').textContent = [meta.thing, roleOf(t)].filter(Boolean).join(' · ');
     $('#dTitle').textContent = t.name;
     $('#dByline').textContent = `by ${t.author} · ${fullDate(t.created)}${t._pending ? ' · publishing, shows for everyone in a few minutes' : ''}`;
+    $('#dVote').innerHTML = voteHtml(t, true);
     const body = $('#dBody');
     const images = (t.images || []).map(safeImg).filter(Boolean);
     let html = section(t.category === 'army' ? 'Division' : 'Design', '<div id="dDesign"></div>');
@@ -654,6 +727,19 @@
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((data) => { all = (data.templates || []).filter((t) => t && CATS[t.category] && t.name); })
     .catch((err) => { console.error('Could not load templates', err); loadError = true; });
+  // Votes load on their own so a slow or missing vote service never holds up the page.
+  if (API) {
+    fetch(`${API}/votes`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d || !d.ok || !d.enabled) return;
+        votes = { enabled: true, tallies: d.tallies || {}, mine: d.mine || {} };
+        if (!els.browse.hidden) renderBrowse();
+        const open = els.detail.open && all.find((x) => location.hash === `#t/${encodeURIComponent(x.id)}`);
+        if (open) $('#dVote').innerHTML = voteHtml(open, true);
+      })
+      .catch(() => { /* voting stays hidden */ });
+  }
   Promise.all([gameLoad, listLoad]).then(() => {
     all = mergePending(all);
     if (E.data && E.data.source) $('#gameVersion').textContent = `Designers use ${E.data.source.mod || 'FUWG'} game data.`;
