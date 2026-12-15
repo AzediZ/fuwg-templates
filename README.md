@@ -1,43 +1,66 @@
 # FUWG Templates
 
-A community library of Hearts of Iron IV **army**, **ship** and **plane** templates for FUWG, with optional doctrines on every entry.
+A community library of Hearts of Iron IV **division**, **ship** and **plane** designs for FUWG. People design them right on the site, the same way as in game, and publish without an account.
 
 **Site:** https://azediz.github.io/fuwg-templates/
 
 ## Adding a template
 
-1. Open the site and press **Submit a template**, or go straight to a form:
-   - [Army template](https://github.com/AzediZ/fuwg-templates/issues/new?template=army.yml)
-   - [Ship template](https://github.com/AzediZ/fuwg-templates/issues/new?template=ship.yml)
-   - [Plane template](https://github.com/AzediZ/fuwg-templates/issues/new?template=plane.yml)
-2. Fill in the name, your Discord name and the composition. Stats, notes, screenshots and doctrines are optional. Drag screenshots straight into the form.
-3. Press **Create**. A bot adds it to the site and replies with a link, usually within two minutes.
+1. Press **Design a template** and pick Division, Ship or Plane.
+2. Build it:
+   - **Division:** click a slot to add a battalion, support company or regimental support company. The same rules as in game apply (one unit group per regiment, regimental support needs 3 battalions, no duplicate support companies, Army HQ templates). Tank battalions use tanks you design in the **Tank designs** section underneath.
+   - **Ship / plane:** pick a hull or airframe, then click each slot to choose a module. Only modules that fit are offered.
+   - Stats update as you go. They are base values, before technologies and doctrines.
+3. Add your name, and optionally notes, a doctrine and up to 3 screenshots. Press **Publish template**.
 
-You need a free GitHub account to submit.
+The browser that published a template keeps a private edit link, so you can change or delete it later from the template's page. The link is also shown once after publishing, for using another device.
 
-- **Update a template:** edit your submission issue (the **...** menu on the first post, then **Edit**). The site updates itself.
-- **Remove a template:** comment `/remove` on the submission issue. The submitter and repo maintainers can do this.
+## Setting up publishing (one time)
 
-## How it works
+Publishing goes through a small free Cloudflare Worker (`worker/submit-worker.js`). It holds a GitHub token, so visitors never need one, and saves each template as a commit to this repository. The Pages workflow then republishes the site.
 
-- Each submission is a GitHub issue created from a form in `.github/ISSUE_TEMPLATE/`.
-- `.github/workflows/submissions.yml` runs `scripts/process-event.mjs`, which turns the issue into `data/entries/<type>/<issue number>.json`, commits it and redeploys the site.
-- `.github/workflows/pages.yml` builds `data/templates.json` from all the entry files and deploys the static site (`index.html`, `assets/`, `data/`) to GitHub Pages on every push to `main`.
-- The site is plain HTML, CSS and JavaScript with no build step.
+1. **GitHub token.** Go to https://github.com/settings/personal-access-tokens/new and create a fine-grained token:
+   - Resource owner: AzediZ. Repository access: **Only select repositories** → `fuwg-templates`.
+   - Repository permissions: **Contents → Read and write**. Nothing else.
+   - Copy the token.
+2. **Worker.** In the Cloudflare dashboard open **Workers & Pages**, choose **Create**, and start from the Hello World worker. Name it `fuwg-templates` and deploy it. Then press **Edit code**, replace everything with the contents of `worker/submit-worker.js`, and deploy again.
+3. **Settings.** In the worker's **Settings → Variables and secrets**, add:
+
+   | Name | Type | Value |
+   | --- | --- | --- |
+   | `GITHUB_TOKEN` | Secret | the token from step 1 |
+   | `ADMIN_KEY` | Secret | any long random text, for moderating (see below) |
+   | `REPO` | Text | `AzediZ/fuwg-templates` |
+   | `BRANCH` | Text | `main` |
+   | `ALLOWED_ORIGIN` | Text | `https://azediz.github.io` |
+
+4. Open the worker's `https://fuwg-templates.<your-subdomain>.workers.dev` address. It should say `"ok":true`.
+5. Put that address in `assets/config.js` as `submitUrl`.
+
+Optional bot check: create a Cloudflare Turnstile widget for `azediz.github.io`, add its secret to the worker as `TURNSTILE_SECRET`, and put its site key in `assets/config.js` as `turnstileSiteKey`.
 
 ## Moderation
 
-Submissions go live straight away. To require approval instead:
+Open `https://azediz.github.io/fuwg-templates/#admin/<your ADMIN_KEY>` once. That browser then shows **Edit** on every template, and the edit page has **Delete**. You can also delete a file from `data/entries/` on GitHub.
 
-1. Go to **Settings → Secrets and variables → Actions → Variables** and add a repository variable `REQUIRE_APPROVAL` with the value `true`.
-2. New submissions then wait until a maintainer adds the **approved** label to the issue.
+## Updating the game data
 
-To take something down yourself, comment `/remove` on its issue, add the **remove** label, or delete its file from `data/entries/`.
+The designers read `data/game.json`, built from the game and the FUWG mod files. After a FUWG or game update, run this on a PC that has both, then commit the new `data/game.json`:
 
-## Changing the forms
+```sh
+python tools/extract_game_data.py \
+  --game "G:/SteamLibrary/steamapps/common/Hearts of Iron IV" \
+  --mod "G:/SteamLibrary/steamapps/workshop/content/394360/3000971521" \
+  --out data/game.json
+```
 
-- Doctrine and role options are plain lists in `.github/ISSUE_TEMPLATE/army.yml`, `ship.yml` and `plane.yml`. Edit them if the game or the mod you play changes. The site's filters build themselves from whatever has been submitted.
-- If you rename a field's `label`, update the matching line in `FIELD_LABELS` in `scripts/lib.mjs`.
+It needs only Python 3, no extra packages. Mod files replace game files with the same path, the same way the game loads them.
+
+## How it fits together
+
+- `index.html`, `assets/`: the site. Plain HTML, CSS and JavaScript with no build step. `assets/engine.js` has the game rules and stat formulas, `assets/designers.js` draws the designers, `assets/app.js` runs the pages and the form.
+- `data/entries/<type>/<id>.json`: one file per template, written by the worker. `editKeyHash` is a hash of the edit link's key, never the key itself.
+- `.github/workflows/pages.yml`: builds `data/templates.json` from the entries (`scripts/build-index.mjs`) and deploys the site on every push to `main`.
 
 ## Previewing locally
 
