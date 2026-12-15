@@ -1,0 +1,73 @@
+{
+  "id": "jxfm677c8w",
+  "category": "army",
+  "name": "TEST",
+  "author": "Azedi",
+  "role": "Line infantry",
+  "description": "Test",
+  "design": {
+    "hq": false,
+    "regiments": [
+      [
+        "infantry",
+        "infantry",
+        "infantry",
+        null,
+        null
+      ],
+      [
+        "infantry",
+        "infantry",
+        "infantry",
+        null,
+        null
+      ],
+      [
+        "infantry",
+        "infantry",
+        "infantry",
+        null,
+        null
+      ],
+      [
+        "infantry",
+        "infantry",
+        "infantry",
+        null,
+        null
+      ],
+      [
+        "infantry",
+        "infantry",
+        "infantry",
+        null,
+        null
+      ]
+    ],
+    "regimental": [
+      "fire_support",
+      "fire_support",
+      "fire_support",
+      "fire_support",
+      "fire_support"
+    ],
+    "support": [
+      "engineer",
+      "artillery",
+      "local_hq",
+      "logistics_company",
+      "sniper_brigade"
+    ],
+    "equipment": {
+      "anti_air_equipment": "anti_air_equipment_2",
+      "infantry_equipment": "infantry_equipment_3",
+      "artillery_equipment": "artillery_equipment_3"
+    },
+    "tanks": []
+  },
+  "images": [],
+  "version": "FUWG 1.20.2",
+  "created": "2026-12-15T19:24:43.469Z",
+  "updated": "2026-12-15T19:24:43.469Z",
+  "editKeyHash": "c8973d31835bd77b79ce6181683e278a1a40ba3e623e98e3a38c1209eb3287c9"
+}
