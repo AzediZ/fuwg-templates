@@ -693,6 +693,15 @@
     return html + '</div></div>';
   };
 
+  /** A small drawing of a saved ship, plane or tank design, for the browse cards. */
+  D.designArt = function (kind, design) {
+    const k = E.kit(kind);
+    const base = design && k.bases[design.base];
+    if (!base) return '';
+    if (kind === 'ship') return shipDrawing(base, Object.assign({ modules: {} }, design), k, true);
+    return silhouette(kind, base);
+  };
+
   D.esc = esc;
   window.FUWGDesigners = D;
 })();

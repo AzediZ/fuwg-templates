@@ -202,7 +202,8 @@
       else {
         const k = E.kit(t.category);
         const b = k.bases[t.design.base];
-        base = `<div class="spec"><span class="spec-icon">${CATS[t.category].icon}</span><div><strong>${esc(roleOf(t))}</strong><span>${esc(b.name)}</span></div></div>`;
+        const art = D.designArt(t.category, t.design);
+        base = `<div class="spec">${art ? `<div class="spec-art">${art}</div>` : `<span class="spec-icon">${CATS[t.category].icon}</span>`}<div class="spec-text"><strong>${esc(roleOf(t))}</strong><span>${esc(b.name)}</span></div></div>`;
       }
     }
     // The design preview is the card picture; a screenshot is only used when the design can't be drawn.
@@ -213,7 +214,7 @@
     const sub = [roleOf(t), t.nation].filter(Boolean).map(esc).join(' · ');
     const d = doctrineOf(t);
     const stats = keyStats(t).slice(0, 4);
-    return `<a class="card" href="#t/${encodeURIComponent(t.id)}">
+    return `<a class="card cat-${esc(t.category)}" href="#t/${encodeURIComponent(t.id)}">
       <div class="thumb">${thumbHtml(t)}</div>
       <div class="card-body">
         <h3>${esc(t.name)}${t._pending ? ' <span class="tag">publishing…</span>' : ''}</h3>
