@@ -254,9 +254,13 @@ dialog::backdrop { background: rgba(3, 6, 14, .72); backdrop-filter: blur(2px); 
 .dd-side .small, .md-side .small { margin: 8px 0 0; }
 
 /* unit symbols */
-.sym { width: 30px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; display: block; }
-.sym .fill { fill: currentColor; stroke: none; }
-.sym .t { font: 700 9px system-ui, sans-serif; }
+.sym { width: 38px; height: 25px; display: block; overflow: visible; }
+.sym .f { fill: currentColor; }
+.sym .k { fill: rgba(6, 9, 20, .72); }
+.sym .s { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.sym .ks { fill: none; stroke: rgba(6, 9, 20, .72); stroke-linecap: round; }
+.sym .kt { fill: rgba(6, 9, 20, .85); font: 800 8px system-ui, sans-serif; }
+.sym .ft { fill: currentColor; font: 800 10px system-ui, sans-serif; }
 
 /* division designer */
 .dd-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
@@ -277,15 +281,16 @@ dialog::backdrop { background: rgba(3, 6, 14, .72); backdrop-filter: blur(2px); 
   font: inherit; padding: 0; cursor: pointer; position: relative;
 }
 button.slot:hover { border-color: var(--accent); background: var(--card-hover); }
+.slot .sym { width: 42px; height: 27px; }
 .slot .ab { font-size: 10px; font-weight: 800; letter-spacing: .04em; color: var(--text); }
 .slot:not(.empty):not(.blank):not(.spacer) { background: color-mix(in srgb, var(--gc) 16%, var(--card)); border-color: color-mix(in srgb, var(--gc) 55%, var(--border)); }
 .slot.empty { border-style: dashed; color: var(--muted); background: transparent; }
 .slot.empty .plus { font-size: 20px; line-height: 1; }
 .slot.blank, .slot.spacer { border: 1px dashed transparent; background: transparent; cursor: default; }
 .slot.blank { border-color: #1b2338; }
-.slot.reg { height: 44px; margin-bottom: 6px; }
+.slot.reg { height: 48px; margin-top: 8px; position: relative; }
+.slot.reg::before { content: ''; position: absolute; left: -2px; right: -2px; top: -6px; border-top: 1px dashed #2c3958; }
 .slot.reg.empty { border-color: #3b4a6d; }
-.slot.spacer { height: 44px; margin-bottom: 6px; }
 .slot.locked { opacity: .45; cursor: not-allowed; }
 .slot .lock { font-size: 11px; font-weight: 700; }
 .ro .slot { cursor: default; }
@@ -325,7 +330,23 @@ button.slot:hover { border-color: var(--accent); background: var(--card-hover); 
 .mg-cap { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
 .mg-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .mg-slots.col { grid-template-columns: 1fr; }
-.ship-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.ship-zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.zone-none { border: 1px dashed #233050; border-radius: 10px; color: #56627e; font-size: 12px; padding: 12px 10px; text-align: center; }
+.sil-wrap.ship { margin: 2px 0 14px; }
+.sil-wrap.ship .sil { max-width: none; }
+.shipsvg .hull { fill: #24304d; stroke: #4c5f8c; stroke-width: 2; }
+.shipsvg .sup { fill: #2c3a5c; stroke: #4c5f8c; stroke-width: 1.5; }
+.shipsvg .mk { fill: #9db8e8; stroke: none; }
+.shipsvg .mk-s { stroke: #9db8e8; fill: none; stroke-linecap: round; }
+.shipsvg .mk-e { fill: rgba(90, 134, 205, .08); stroke: #5a86cd; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.shipsvg .mk-e.req { stroke: #f3c07a; }
+.shipsvg .mk-g.bad .mk { fill: var(--danger); } .shipsvg .mk-g.bad .mk-s { stroke: var(--danger); }
+.shipsvg .mk-l { fill: #9fb0d0; font: 700 12px system-ui, sans-serif; stroke: none; }
+.shipsvg .hit { fill: transparent; stroke: none; }
+.shipsvg g[data-slot] { cursor: pointer; outline: none; }
+.shipsvg g[data-slot]:focus-visible .hit { stroke: var(--accent); stroke-width: 1.5; rx: 6px; }
+.shipsvg g[data-slot]:hover .mk, .shipsvg g[data-slot]:focus .mk { fill: #c9dafb; }
+.shipsvg g[data-slot]:hover .mk-e, .shipsvg g[data-slot]:focus .mk-e { fill: rgba(90, 134, 205, .25); }
 .mslot {
   text-align: left; background: rgba(23, 31, 51, .92); border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text);
   padding: 8px 10px; font: inherit; display: flex; flex-direction: column; gap: 1px; min-height: 62px; cursor: pointer;
@@ -372,6 +393,7 @@ dialog.picker { width: min(620px, calc(100vw - 24px)); height: min(680px, calc(1
 .mini-cols { display: flex; gap: 3px; }
 .mini i { width: 38px; height: 19px; border-radius: 4px; font-style: normal; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--gc, transparent) 30%, var(--card)); color: var(--text); border: 1px solid color-mix(in srgb, var(--gc, transparent) 55%, var(--border)); }
+.mini-reg { display: flex; margin-top: 4px; }
 .mini i.e { background: transparent; border: 1px dashed #1f2840; }
 .spec { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: radial-gradient(ellipse at 30% 40%, #1a2541, #0d1324 70%); }
 .spec-icon { font-size: 34px; opacity: .8; }
@@ -398,4 +420,9 @@ dialog.picker { width: min(620px, calc(100vw - 24px)); height: min(680px, calc(1
   .dd-cols { gap: 5px; }
   .dd-col { padding: 4px; }
   .dz-form { padding: 14px 14px 4px; }
+  .slot .sym { width: 34px; height: 22px; }
+  .ship-zones { gap: 6px; }
+  .ship-zones .mslot { padding: 8px; }
+  .ship-zones .ms-mod { font-size: 12.5px; }
+  .ship-zones .ms-cat { display: none; }
 }

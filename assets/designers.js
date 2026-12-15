@@ -9,76 +9,11 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const D = {};
 
-  // ------------------------------------------------------------------ unit symbols (NATO-style, drawn here)
-  const P = {
-    x: '<path d="M2 2L30 20M30 2L2 20"/>',
-    oval: '<rect x="8" y="6.5" width="16" height="9" rx="4.5"/>',
-    dot: '<circle cx="16" cy="11" r="2.6" class="fill"/>',
-    at: '<path d="M2 20L16 2.5L30 20"/>',
-    aa: '<path d="M4 20Q16 3 28 20"/>',
-    diag: '<path d="M2 20L30 2"/>',
-    wheel: '<path d="M16 2V20"/>',
-    wave: '<path d="M6 17q2.5-3 5 0t5 0t5 0t5 0"/>',
-    chute: '<path d="M10 7q6-6 12 0"/>',
-    mountain: '<path d="M12 20l4-5 4 5" class="fill"/>',
-    engineer: '<path d="M9 15V8h14v7M16 8v7"/>',
-    signal: '<path d="M5 4l10 9 3-4 10 9"/>',
-    cross: '<path d="M16 5v12M10 11h12"/>',
-    supply: '<path d="M2 15h28"/>',
-    wrench: '<path d="M10 11h12"/><circle cx="8" cy="11" r="2.4"/><circle cx="24" cy="11" r="2.4"/>',
-    rocket: '<path d="M16 4v4M13.5 6.5L16 4l2.5 2.5"/>',
-  };
-  const txt = (t) => `<text x="16" y="14.5" text-anchor="middle" class="fill t">${esc(t)}</text>`;
-
-  function symbolParts(id, u) {
-    const t = new Set(u.types || []);
-    const has = (s) => id.includes(s);
-    if (u.support) {
-      const kind = u.sameSupportType || id;
-      if (/^hq_/.test(id)) return [txt('HQ')];
-      if (/engineer/.test(kind)) return [P.engineer];
-      if (/recon/.test(kind)) return [P.diag];
-      if (/signal/.test(kind)) return [P.signal];
-      if (/hospital|medic/.test(kind)) return [P.cross];
-      if (/logistic/.test(kind)) return [P.supply];
-      if (/maintenance/.test(kind)) return [P.wrench];
-      if (/police/.test(kind)) return [txt('MP')];
-      if (/flame/.test(kind) || t.has('flame')) return [txt('F')];
-      if (t.has('anti_air')) return t.has('armor') ? [P.oval, P.aa] : [P.aa];
-      if (t.has('anti_tank')) return t.has('armor') ? [P.oval, P.at] : [P.at];
-      if (t.has('artillery') || /artillery|guns|fire_support|rocket/.test(kind)) return t.has('armor') ? [P.oval, P.dot] : [P.dot];
-      return [txt(String(u.abbr || '').slice(0, 3))];
-    }
-    const parts = [];
-    const mech = t.has('mechanized');
-    const motor = t.has('motorized');
-    const armor = t.has('armor');
-    if (armor) parts.push(P.oval);
-    if (t.has('artillery')) parts.push(P.dot);
-    if (has('rocket')) parts.push(P.rocket);
-    if (t.has('anti_tank')) parts.push(P.at);
-    if (t.has('anti_air')) parts.push(P.aa);
-    if (t.has('amphibious') || has('marine') || has('amphibious')) parts.push(P.wave);
-    if (parts.length && !armor) {
-      if (mech) parts.push(P.oval);
-      else if (motor) parts.push(P.wheel);
-      return parts;
-    }
-    if (armor) return parts;
-    if (has('armored_car')) return [P.diag, P.oval];
-    if (has('cavalry') || has('camel')) return [P.diag];
-    const out = [P.x];
-    if (mech) out.push(P.oval);
-    else if (motor) out.push(P.wheel);
-    if (has('paratrooper')) out.push(P.chute);
-    if (has('mountain')) out.push(P.mountain);
-    return out;
-  }
-
+  // ------------------------------------------------------------------ unit pictures (assets/icons.js)
   D.symbol = function (id) {
     const u = E.data.land.units[id];
-    if (!u) return '';
-    return `<svg class="sym" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="1"/>${symbolParts(id, u).join('')}</svg>`;
+    if (!u || !window.FUWGIcons) return '';
+    return `<svg class="sym" viewBox="0 0 40 26" aria-hidden="true">${window.FUWGIcons.unit(id, u)}</svg>`;
   };
 
   // ------------------------------------------------------------------ picker dialog
@@ -175,20 +110,9 @@
     return parts.slice(0, 6).join(' · ');
   }
 
-  // ------------------------------------------------------------------ silhouettes (simple original drawings)
+  // ------------------------------------------------------------------ tank and plane silhouettes (simple original drawings)
   function silhouette(kind, base) {
     const a = (base && base.archetype) || '';
-    if (kind === 'ship') {
-      if (a.includes('submarine')) return `<svg class="sil" viewBox="0 0 600 90" aria-hidden="true"><path d="M20 55Q40 42 90 42H520Q570 44 585 55Q570 66 520 68H90Q40 68 20 55Z"/><path d="M250 42V28H310L320 42"/><path d="M285 28V16"/></svg>`;
-      if (a.includes('carrier')) return `<svg class="sil" viewBox="0 0 600 90" aria-hidden="true"><path d="M10 40H590V46L565 78H55L10 46Z"/><path d="M400 40V18H440V40"/><path d="M420 18V8"/></svg>`;
-      const big = a.includes('heavy');
-      const mid = a.includes('cruiser');
-      const turrets = big ? [130, 200, 400, 470] : mid ? [150, 210, 420] : [140, 440];
-      return `<svg class="sil" viewBox="0 0 600 90" aria-hidden="true"><path d="M10 50H590L560 80H60Z"/>
-        <path d="M250 50V30H350V50"/><path d="M280 30V12H320V30"/><path d="M300 12V2"/>
-        ${turrets.map((x) => `<path d="M${x - 16} 50V40H${x + 16}V50M${x < 300 ? x - 16 : x + 16} 44H${x < 300 ? x - 42 : x + 42}"/>`).join('')}
-        <path d="M370 50V36H390V50"/></svg>`;
-    }
     if (kind === 'plane') {
       const eng = a.includes('large') ? 4 : a.includes('medium') ? 2 : 1;
       const span = a.includes('large') ? 270 : a.includes('medium') ? 220 : 170;
@@ -215,6 +139,81 @@
       <path d="M${x0 + 10} 78L${x0 + 30} 58H${x0 + w - 20}L${x0 + w} 78"/>
       <path d="M${300 - 50} 58L${300 - 36} 36H${300 + 40}L${300 + 50} 58"/>
       <path d="M${300 + 46} 46H${300 + 150}"/></svg>`;
+  }
+
+  // ------------------------------------------------------------------ ship drawing: the hull with a mark on deck for every custom slot
+  const ZONES = [['front', 'Front'], ['mid', 'Mid'], ['rear', 'Rear']];
+  const zoneOf = (sid) => (/^(front|mid|rear)_\d+_custom/.exec(sid) || [])[1];
+  const slotCode = (sid) => {
+    const m = /^(front|mid|rear)_(\d+)/.exec(sid);
+    return m ? m[1][0].toUpperCase() + m[2] : '';
+  };
+
+  // The module drawn on deck at x. dir -1 points guns to the bow (left), +1 to the stern.
+  function deckMark(cat, x, y, dir) {
+    const r = (x0, y0, w, h, rx = 1.5) => `<rect class="mk" x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${rx}"/>`;
+    const line = (d, w) => `<path class="mk-s" stroke-width="${w}" d="${d}"/>`;
+    if (/battery/.test(cat) && !/sub|secondar/.test(cat)) {
+      const size = /super_heavy/.test(cat) ? 3 : /heavy/.test(cat) ? 2 : /medium/.test(cat) ? 1 : 0;
+      const w = [18, 22, 28, 32][size];
+      const h = [9, 10, 12, 14][size];
+      const len = [16, 20, 28, 32][size];
+      const gy = y - h + 4;
+      const x0 = x + dir * (w / 2 - 2);
+      const barrels = (size ? [gy - 2, gy + 2] : [gy]).map((by) => `M${x0} ${by}H${x0 + dir * len}`).join('');
+      return line(barrels, size >= 2 ? 3 : 2) + `<path class="mk" d="M${x - w / 2} ${y}V${y - h + 4}Q${x - w / 2} ${y - h} ${x - w / 2 + 5} ${y - h}H${x + w / 2 - 5}Q${x + w / 2} ${y - h} ${x + w / 2} ${y - h + 4}V${y}Z"/>`;
+    }
+    if (/secondar/.test(cat)) return line(`M${x + dir * 6} ${y - 5}H${x + dir * 18}`, 2) + r(x - 8, y - 8, 16, 8, 3);
+    if (/anti_air/.test(cat)) return line(`M${x - 2} ${y - 6}L${x + dir * 9} ${y - 17}M${x + 3} ${y - 6}L${x + 3 + dir * 9} ${y - 17}`, 1.6) + r(x - 7, y - 7, 14, 7, 2);
+    if (/torpedo/.test(cat)) return r(x - 4, y - 5, 8, 5, 1) + r(x - 17, y - 10, 34, 5, 2.5);
+    if (/deck_space/.test(cat)) return `<path class="mk" d="M${x - 18} ${y - 3}H${x + 12}L${x + 18} ${y - 6}V${y - 2}H${x - 18}ZM${x - 18} ${y - 3}L${x - 21} ${y - 11}H${x - 16}L${x - 12} ${y - 3}ZM${x - 4} ${y - 4}L${x - 8} ${y - 8}H${x + 2}L${x + 4} ${y - 4}Z"/>`;
+    if (/airplane|seaplane/.test(cat)) return line(`M${x - 16} ${y - 4}H${x + 16}`, 2.5) + `<path class="mk" d="M${x - 10} ${y - 7}H${x + 8}L${x + 12} ${y - 10}V${y - 6}H${x - 10}ZM${x - 3} ${y - 8}L${x - 6} ${y - 12}H${x + 1}L${x + 3} ${y - 8}Z"/>`;
+    if (/depth|mine/.test(cat)) return [-10, 0, 10].map((dx) => `<circle class="mk" cx="${x + dx}" cy="${y - 4.5}" r="4"/>`).join('');
+    if (/radar|sonar|snorkel/.test(cat)) return line(`M${x} ${y}V${y - 18}`, 2) + `<path class="mk" d="M${x - 8} ${y - 20}Q${x} ${y - 13} ${x + 8} ${y - 20}Z"/>`;
+    if (/rocket/.test(cat)) return r(x - 12, y - 8, 24, 8, 2) + line(`M${x - 6} ${y - 8}V${y - 16}M${x} ${y - 8}V${y - 16}M${x + 6} ${y - 8}V${y - 16}`, 2.5);
+    return r(x - 10, y - 9, 20, 9, 2);
+  }
+
+  function shipDrawing(base, d, k, readOnly) {
+    const a = base.archetype || '';
+    const sub = a.includes('submarine');
+    const carrier = a.includes('carrier');
+    const heavy = a.includes('heavy');
+    const cruiser = a.includes('cruiser');
+    const deck = sub ? 52 : carrier ? 40 : heavy ? 50 : cruiser ? 54 : 58;
+    const keel = sub ? 78 : heavy || carrier ? 88 : cruiser ? 84 : 80;
+    let hull;
+    let top = '';
+    if (sub) {
+      hull = `M14 ${(deck + keel) / 2}Q30 ${deck} 90 ${deck}H540Q584 ${deck + 2} 592 ${(deck + keel) / 2}Q584 ${keel - 2} 540 ${keel}H90Q30 ${keel} 14 ${(deck + keel) / 2}Z`;
+      top = `<path class="sup" d="M226 ${deck}V${deck - 18}H266L278 ${deck}Z"/><path class="sup" d="M240 ${deck - 18}V${deck - 30}H246V${deck - 18}Z"/>`;
+    } else if (carrier) {
+      hull = `M6 ${deck}H594V${deck + 7}L576 ${keel}H90Q48 ${keel - 6} 18 ${deck + 7}H6Z`;
+      top = `<path class="sup" d="M392 ${deck}V${deck - 22}H428V${deck}Z"/><path class="sup" d="M402 ${deck - 22}V${deck - 34}H414V${deck - 22}Z"/>`;
+    } else {
+      hull = `M8 ${deck - 4}L592 ${deck}L578 ${keel}H76Q44 ${keel - 6} 8 ${deck - 4}Z`;
+      const bh = heavy ? 34 : cruiser ? 28 : 22;
+      top = `<path class="sup" d="M166 ${deck}V${deck - bh * 0.55}H176V${deck - bh}H214V${deck - bh * 0.55}H228V${deck}Z"/>`
+        + `<path class="sup" d="M190 ${deck - bh}V${deck - bh - 14}H196V${deck - bh}Z"/>`
+        + `<path class="sup" d="M380 ${deck}V${deck - bh * 0.75}Q380 ${deck - bh * 0.85} 386 ${deck - bh * 0.85}H396Q402 ${deck - bh * 0.85} 402 ${deck - bh * 0.75}V${deck}Z"/>`;
+    }
+    const marks = ZONES.map(([z], zi) => {
+      const slots = base.slots.filter((sl) => zoneOf(sl.id) === z);
+      return slots.map((sl, i) => {
+        const x = Math.round(zi * 200 + (200 * (i + 1)) / (slots.length + 1));
+        const mid = d.modules[sl.id];
+        const m = mid && k.modules[mid];
+        const bad = m && E.moduleProblem('ship', d, sl.id, mid);
+        const dir = z === 'front' ? -1 : z === 'rear' ? 1 : x < 300 ? -1 : 1;
+        const pic = m
+          ? deckMark(m.category, x, deck, dir)
+          : `<rect class="mk-e${sl.required ? ' req' : ''}" x="${x - 15}" y="${deck - 14}" width="30" height="12" rx="3"/>`;
+        const title = `${sl.name}: ${m ? m.name : sl.required ? 'needs a module' : 'empty'}`;
+        const attrs = readOnly ? '' : ` data-slot="${esc(sl.id)}" role="button" tabindex="0"`;
+        return `<g class="mk-g${bad ? ' bad' : ''}"${attrs}><title>${esc(title)}</title><rect class="hit" x="${x - 24}" y="${deck - 24}" width="48" height="46"/>${pic}<text class="mk-l" x="${x}" y="${deck + 16}" text-anchor="middle">${slotCode(sl.id)}</text></g>`;
+      }).join('');
+    }).join('');
+    return `<svg class="sil shipsvg" viewBox="0 0 600 100" aria-hidden="${readOnly ? 'true' : 'false'}"><path class="hull" d="${hull}"/>${top}${marks}</svg>`;
   }
 
   const SLOT_GROUPS = {
@@ -301,11 +300,18 @@
            <div class="md-role" title="What the game will call it">${esc(E.designRole(kind, d))}</div>`;
       let slotsHtml;
       if (kind === 'ship') {
-        const fixed = groups.filter((g) => g.label === 'Fixed modules' || g.label === 'Other');
-        const custom = groups.filter((g) => !fixed.includes(g));
-        slotsHtml = `${fixed.map((g) => `<div class="mgroup"><div class="mg-cap">${esc(g.label)}</div><div class="mg-slots">${g.slots.map(slotTile).join('')}</div></div>`).join('')}
-          <div class="sil-wrap">${silhouette(kind, base)}</div>
-          <div class="ship-zones">${custom.map((g) => `<div class="mgroup"><div class="mg-cap">${esc(g.label)}</div><div class="mg-slots col">${g.slots.map(slotTile).join('')}</div></div>`).join('')}</div>`;
+        const custom = base.slots.filter((sl) => zoneOf(sl.id));
+        const fixed = base.slots.filter((sl) => !zoneOf(sl.id));
+        const zones = ZONES.map(([z, label]) => {
+          const list = custom.filter((sl) => zoneOf(sl.id) === z);
+          return `<div class="zone">${list.length
+            ? `<div class="mg-slots col">${list.map(slotTile).join('')}</div>`
+            : `<div class="zone-none">No ${label.toLowerCase()} slot on this hull</div>`}</div>`;
+        }).join('');
+        slotsHtml = `<div class="mg-cap">Custom slots on this hull · ${custom.length}</div>
+          <div class="ship-zones">${zones}</div>
+          <div class="sil-wrap ship">${shipDrawing(base, d, k, opts.readOnly)}</div>
+          <div class="mgroup"><div class="mg-cap">Fixed modules · ${fixed.length}</div><div class="mg-slots">${fixed.map(slotTile).join('')}</div></div>`;
       } else {
         slotsHtml = `<div class="sil-wrap">${silhouette(kind, base)}</div>
           ${groups.map((g) => `<div class="mgroup"><div class="mg-cap">${esc(g.label)}</div><div class="mg-slots">${g.slots.map(slotTile).join('')}</div></div>`).join('')}`;
@@ -338,6 +344,13 @@
       } else if (act === 'mission') {
         mission = e.target.value;
         render();
+      }
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-slot]')) {
+        e.preventDefault();
+        e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       }
     });
 
@@ -469,7 +482,7 @@
           : '';
         const firstEmpty = col.findIndex((x) => !x);
         const cells = col.map((uid, r) => (uid || r === firstEmpty || opts.readOnly ? slotHtml(uid, 'battalion', c, r) : '<div class="slot blank"></div>')).join('');
-        return `<div class="dd-col${group ? ' g-' + group : ''}" title="${esc(group ? E.data.land.groups[group] : 'Empty regiment')}">${reg}${cells}</div>`;
+        return `<div class="dd-col${group ? ' g-' + group : ''}" title="${esc(group ? E.data.land.groups[group] : 'Empty regiment')}">${cells}${reg}</div>`;
       }).join('');
       const support = a.support.map((uid, r) => slotHtml(uid, 'support', 0, r)).join('');
       top.innerHTML = `
@@ -477,8 +490,8 @@
           <div class="dd-main">
             ${opts.readOnly ? (a.hq ? '<div class="tag">Army HQ template</div>' : '') : `<label class="switch"><input type="checkbox" data-act="hq"${a.hq ? ' checked' : ''}> Army HQ template</label>`}
             <div class="dd-board">
-              <div class="dd-supp"><div class="dd-cap">Support</div>${l.regimental ? '<div class="slot spacer"></div>' : ''}${support}</div>
-              <div class="dd-regs"><div class="dd-cap">Battalions${l.regimental ? ' <span class="muted">· top row: regimental support</span>' : ''}</div><div class="dd-cols">${cols}</div></div>
+              <div class="dd-supp"><div class="dd-cap">Support</div>${support}</div>
+              <div class="dd-regs"><div class="dd-cap">Battalions${l.regimental ? ' <span class="muted">· bottom row: regimental support</span>' : ''}</div><div class="dd-cols">${cols}</div></div>
             </div>
             <div class="dd-count muted small">${stats.battalions} battalion${stats.battalions === 1 ? '' : 's'} · ${stats.companies} support compan${stats.companies === 1 ? 'y' : 'ies'}</div>
           </div>
@@ -671,7 +684,10 @@
     const cell = (uid) => (uid && units[uid] ? `<i class="g-${units[uid].group}" title="${esc(units[uid].name)}">${esc(units[uid].abbr)}</i>` : '<i class="e"></i>');
     const rows = a.regiments[0].length;
     let html = '<div class="mini"><div class="mini-supp">' + a.support.map(cell).join('') + '</div><div class="mini-cols">';
-    for (const col of a.regiments) html += '<div class="mini-col">' + col.slice(0, rows).map(cell).join('') + '</div>';
+    const reg = a.regimental && a.regimental.some(Boolean);
+    a.regiments.forEach((col, c) => {
+      html += '<div class="mini-col">' + col.slice(0, rows).map(cell).join('') + (reg ? '<span class="mini-reg">' + cell(a.regimental[c]) + '</span>' : '') + '</div>';
+    });
     return html + '</div></div>';
   };
 

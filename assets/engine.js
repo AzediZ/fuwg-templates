@@ -13,11 +13,27 @@
           if (!r.ok) throw new Error('Could not load game data (' + r.status + ')');
           return r.json();
         })
-        .then((d) => (E.data = d));
+        .then((d) => E.setData(d));
     }
     return E._loading;
   };
-  E.setData = (d) => (E.data = d);
+  E.setData = (d) => {
+    tidyNames(d);
+    return (E.data = d);
+  };
+
+  // Shorter slot names for the ship designer: "Front 1 Custom" -> "Front 1", "Battery" -> "Main battery".
+  function tidyNames(d) {
+    const hulls = d && d.naval && d.naval.hulls;
+    if (!hulls) return;
+    for (const h of Object.values(hulls)) {
+      for (const sl of h.slots || []) {
+        const m = /^(front|mid|rear)_(\d+)_custom_slot$/.exec(sl.id);
+        if (m) sl.name = m[1][0].toUpperCase() + m[1].slice(1) + ' ' + m[2];
+        else if (sl.id === 'fixed_ship_battery_slot') sl.name = 'Main battery';
+      }
+    }
+  }
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const DEFAULT_YEAR = 1939;
