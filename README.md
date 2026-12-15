@@ -2,14 +2,14 @@
 
 A community library of Hearts of Iron IV **army**, **ship** and **plane** templates for FUWG, with optional doctrines on every entry.
 
-**Site:** https://azediz.github.io/FUWG-Templates/
+**Site:** https://azediz.github.io/fuwg-templates/
 
 ## Adding a template
 
 1. Open the site and press **Submit a template**, or go straight to a form:
-   - [Army template](https://github.com/AzediZ/FUWG-Templates/issues/new?template=army.yml)
-   - [Ship template](https://github.com/AzediZ/FUWG-Templates/issues/new?template=ship.yml)
-   - [Plane template](https://github.com/AzediZ/FUWG-Templates/issues/new?template=plane.yml)
+   - [Army template](https://github.com/AzediZ/fuwg-templates/issues/new?template=army.yml)
+   - [Ship template](https://github.com/AzediZ/fuwg-templates/issues/new?template=ship.yml)
+   - [Plane template](https://github.com/AzediZ/fuwg-templates/issues/new?template=plane.yml)
 2. Fill in the name, your Discord name and the composition. Stats, notes, screenshots and doctrines are optional. Drag screenshots straight into the form.
 3. Press **Create**. A bot adds it to the site and replies with a link, usually within two minutes.
 

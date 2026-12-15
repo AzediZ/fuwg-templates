@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const REPO = (window.FUWG_CONFIG && window.FUWG_CONFIG.repo) || 'AzediZ/FUWG-Templates';
+  const REPO = (window.FUWG_CONFIG && window.FUWG_CONFIG.repo) || 'AzediZ/fuwg-templates';
   const CATS = {
     army: { label: 'Army', one: 'army template', plural: 'army templates', hash: 'army', thing: 'division template' },
     ship: { label: 'Ships', one: 'ship design', plural: 'ship designs', hash: 'ships', thing: 'ship design' },

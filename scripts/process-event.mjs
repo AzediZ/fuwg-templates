@@ -68,6 +68,12 @@ function commitAndPush(message) {
 
 const isMaintainer = (association) => ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(association);
 
+// Pushes made with the workflow token don't trigger other workflows, so start the deploy by hand.
+async function deploy() {
+  const res = await gh('POST', '/actions/workflows/pages.yml/dispatches', { ref: event.repository?.default_branch || 'main' });
+  if (res.ok) console.log('Started the Deploy site workflow.');
+}
+
 async function publish(kind) {
   const category = categoryOf(issue);
   const { entry, missing } = issueToEntry(issue, category);
@@ -89,6 +95,7 @@ async function publish(kind) {
     return;
   }
   setOutput('changed', 'true');
+  await deploy();
 
   const link = `${siteUrl}#t/${entry.id}`;
   if (kind === 'update') {
@@ -108,7 +115,10 @@ async function remove(by) {
   const path = entryPath(ROOT, { category, issue: issue.number });
   if (existsSync(path)) {
     rmSync(path);
-    if (commitAndPush(`Remove ${category} template #${issue.number} (requested by ${by})`)) setOutput('changed', 'true');
+    if (commitAndPush(`Remove ${category} template #${issue.number} (requested by ${by})`)) {
+      setOutput('changed', 'true');
+      await deploy();
+    }
   }
   await addLabel('removed');
   await comment('Removed from the site. It will disappear in a minute or two.');
