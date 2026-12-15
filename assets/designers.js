@@ -150,14 +150,14 @@
   };
 
   // The module drawn on deck at x. dir -1 points guns to the bow (left), +1 to the stern.
-  function deckMark(cat, x, y, dir) {
+  function deckMark(cat, x, y, dir, gap = Infinity) {
     const r = (x0, y0, w, h, rx = 1.5) => `<rect class="mk" x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${rx}"/>`;
     const line = (d, w) => `<path class="mk-s" stroke-width="${w}" d="${d}"/>`;
     if (/battery/.test(cat) && !/sub|secondar/.test(cat)) {
       const size = /super_heavy/.test(cat) ? 3 : /heavy/.test(cat) ? 2 : /medium/.test(cat) ? 1 : 0;
       const w = [18, 22, 28, 32][size];
       const h = [9, 10, 12, 14][size];
-      const len = [16, 20, 28, 32][size];
+      const len = Math.max(8, Math.min([16, 20, 28, 32][size], gap - w / 2 - 16));
       const gy = y - h + 4;
       const x0 = x + dir * (w / 2 - 2);
       const barrels = (size ? [gy - 2, gy + 2] : [gy]).map((by) => `M${x0} ${by}H${x0 + dir * len}`).join('');
@@ -205,8 +205,10 @@
         const m = mid && k.modules[mid];
         const bad = m && E.moduleProblem('ship', d, sl.id, mid);
         const dir = z === 'front' ? -1 : z === 'rear' ? 1 : x < 300 ? -1 : 1;
+        const spacing = 200 / (slots.length + 1);
+        const neighbour = dir < 0 ? i > 0 : i < slots.length - 1;
         const pic = m
-          ? deckMark(m.category, x, deck, dir)
+          ? deckMark(m.category, x, deck, dir, neighbour ? spacing : Infinity)
           : `<rect class="mk-e${sl.required ? ' req' : ''}" x="${x - 15}" y="${deck - 14}" width="30" height="12" rx="3"/>`;
         const title = `${sl.name}: ${m ? m.name : sl.required ? 'needs a module' : 'empty'}`;
         const attrs = readOnly ? '' : ` data-slot="${esc(sl.id)}" role="button" tabindex="0"`;

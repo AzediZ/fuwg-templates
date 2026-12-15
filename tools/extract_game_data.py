@@ -239,15 +239,24 @@ def resolve_slots(equip, eid, seen=None):
     if own is None or own == 'inherit':
         return parent_slots
     out = {}
+    copies = []
     for slot, spec in own.items():
         if slot.startswith('_'):
             continue
+        if isinstance(spec, list):  # slot written twice: the last one wins
+            spec = spec[-1]
         if spec == 'inherit':
             if slot in parent_slots:
                 out[slot] = parent_slots[slot]
         elif isinstance(spec, dict):
             out[slot] = spec
-    return out
+        elif isinstance(spec, str):
+            # "mid_2_custom_slot = mid_1_custom_slot" copies another slot of this hull
+            copies.append((slot, spec))
+            out[slot] = None  # keep the slot's place in the order
+    for slot, src in copies:
+        out[slot] = out.get(src) or parent_slots.get(src)
+    return {k: v for k, v in out.items() if v is not None}
 
 
 def resolve_defaults(equip, eid, seen=None):
