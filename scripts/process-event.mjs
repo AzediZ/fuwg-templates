@@ -4,7 +4,7 @@
 // never passed to a shell.
 import { readFileSync, appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { categoryOf, issueToEntry, writeEntry, buildIndex, entryPath } from './lib.mjs';
+import { categoryOf, issueToEntry, writeEntry, entryPath } from './lib.mjs';
 
 const ROOT = process.cwd();
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -82,7 +82,6 @@ async function publish(kind) {
   }
 
   const changed = writeEntry(ROOT, entry);
-  buildIndex(ROOT);
   const verb = kind === 'update' ? 'Update' : 'Add';
   const pushed = changed && commitAndPush(`${verb} ${category} template: ${entry.name} (#${issue.number})`);
   if (!pushed) {
@@ -109,7 +108,6 @@ async function remove(by) {
   const path = entryPath(ROOT, { category, issue: issue.number });
   if (existsSync(path)) {
     rmSync(path);
-    buildIndex(ROOT);
     if (commitAndPush(`Remove ${category} template #${issue.number} (requested by ${by})`)) setOutput('changed', 'true');
   }
   await addLabel('removed');

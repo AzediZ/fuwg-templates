@@ -145,7 +145,7 @@ export function writeEntry(root, entry) {
   return true;
 }
 
-/** Rebuild data/templates.json from every entry file. */
+/** Rebuild data/templates.json from every entry file. The deploy workflow runs this; the file is not committed. */
 export function buildIndex(root) {
   const templates = [];
   for (const category of CATEGORIES) {

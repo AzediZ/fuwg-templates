@@ -21,8 +21,8 @@ You need a free GitHub account to submit.
 ## How it works
 
 - Each submission is a GitHub issue created from a form in `.github/ISSUE_TEMPLATE/`.
-- `.github/workflows/submissions.yml` runs `scripts/process-event.mjs`, which turns the issue into `data/entries/<type>/<issue number>.json`, rebuilds `data/templates.json`, commits it and redeploys the site.
-- `.github/workflows/pages.yml` deploys the static site (`index.html`, `assets/`, `data/`) to GitHub Pages on every push to `main`.
+- `.github/workflows/submissions.yml` runs `scripts/process-event.mjs`, which turns the issue into `data/entries/<type>/<issue number>.json`, commits it and redeploys the site.
+- `.github/workflows/pages.yml` builds `data/templates.json` from all the entry files and deploys the static site (`index.html`, `assets/`, `data/`) to GitHub Pages on every push to `main`.
 - The site is plain HTML, CSS and JavaScript with no build step.
 
 ## Moderation

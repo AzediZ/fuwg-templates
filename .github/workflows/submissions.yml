@@ -16,13 +16,17 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: template-data
-  cancel-in-progress: false
-
 jobs:
   process:
-    if: ${{ !github.event.issue.pull_request }}
+    # Only wake up for events that can change the site. Each entry is its own file,
+    # so parallel runs don't conflict; pushes retry with a rebase.
+    if: >-
+      ${{ !github.event.issue.pull_request && (
+        (github.event_name == 'issues' && (github.event.action == 'opened' || github.event.action == 'edited')) ||
+        (github.event_name == 'issues' && github.event.action == 'labeled' &&
+          (github.event.label.name == 'approved' || github.event.label.name == 'remove')) ||
+        (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/remove'))
+      ) }}
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.run.outputs.changed }}
