@@ -264,7 +264,8 @@
   });
 
   // ---------- load ----------
-  fetch('data/templates.json', { cache: 'no-cache' })
+  // The minute stamp skips GitHub's 10-minute CDN cache, so new submissions show up quickly.
+  fetch(`data/templates.json?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((data) => { all = (data.templates || []).filter((t) => t && CATS[t.category] && t.name); })
     .catch((err) => { console.error('Could not load templates', err); loadError = true; })
