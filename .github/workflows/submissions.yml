@@ -1,0 +1,47 @@
+name: Template submissions
+
+# Turns submission issues into site data, then redeploys the site.
+# Set the repository variable REQUIRE_APPROVAL to "true" to hold new
+# submissions until a maintainer adds the "approved" label.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: template-data
+  cancel-in-progress: false
+
+jobs:
+  process:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - id: run
+        run: node scripts/process-event.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUIRE_APPROVAL: ${{ vars.REQUIRE_APPROVAL }}
+
+  deploy:
+    needs: process
+    if: ${{ needs.process.outputs.changed == 'true' }}
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

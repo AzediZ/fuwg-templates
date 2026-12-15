@@ -1,0 +1,134 @@
+name: Ship template
+description: Add a ship design to the FUWG Templates site.
+title: "[Ship] "
+labels: ["template", "ship"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in and press **Create**. Your design goes live on the site automatically within a couple of minutes.
+        Fields marked with a red star are required, everything else is optional.
+
+  - type: input
+    id: name
+    attributes:
+      label: Template name
+      placeholder: "e.g. 1940 Torpedo Destroyer"
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: Your Discord name
+      description: Shown on the site so people know who to ask about it.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options:
+        - Battleship
+        - Battlecruiser
+        - Heavy cruiser
+        - Light cruiser
+        - Destroyer
+        - Submarine
+        - Carrier
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: nation
+    attributes:
+      label: Nation(s)
+      placeholder: "e.g. ENG, JAP, any naval power"
+
+  - type: input
+    id: version
+    attributes:
+      label: Game version / mod
+      placeholder: "e.g. 1.17 vanilla"
+
+  - type: textarea
+    id: composition
+    attributes:
+      label: Composition
+      description: Hull and every module slot.
+      placeholder: |
+        Hull: 1940 Destroyer Hull
+        Fixed: Light Battery III, Fire Control I, Engine III
+        Custom: Torpedo III, Torpedo III, Depth Charge II
+    validations:
+      required: true
+
+  - type: textarea
+    id: stats
+    attributes:
+      label: Key stats
+      description: Optional. Speed, attack, armour, HP, cost and so on.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: When and how to use it
+      description: Optional. Fleet role, task force composition, tips.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag and drop screenshots of the ship designer straight into this box.
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        ## Doctrines (optional)
+        Add the doctrines this design is built around, if you want to. Leave them as "None" to skip.
+
+  - type: dropdown
+    id: naval_doctrine
+    attributes:
+      label: Naval doctrine
+      options:
+        - None
+        - Fleet in Being
+        - Trade Interdiction
+        - Base Strike
+        - Other (see notes)
+      default: 0
+
+  - type: dropdown
+    id: air_doctrine
+    attributes:
+      label: Air doctrine
+      options:
+        - None
+        - Strategic Destruction
+        - Battlefield Support
+        - Operational Integrity
+        - Other (see notes)
+      default: 0
+
+  - type: dropdown
+    id: land_doctrine
+    attributes:
+      label: Land doctrine
+      options:
+        - None
+        - Mobile Warfare
+        - Superior Firepower
+        - Grand Battleplan
+        - Mass Assault
+        - Other (see notes)
+      default: 0
+
+  - type: textarea
+    id: doctrine_notes
+    attributes:
+      label: Subdoctrines and doctrine notes
+      description: Optional. Which subdoctrines or branches you take, and anything else about the doctrine setup.
